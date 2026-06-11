@@ -1,0 +1,227 @@
+\documentclass{article}
+\usepackage{graphicx,fancyhdr,amsmath,amssymb,amsthm,subfig,url,hyperref}
+\usepackage[margin=1in]{geometry}
+\newtheorem{theorem}{Theorem}
+
+
+%----------------------- Student and Homework Information --------------------------
+
+%%% PLEASE FILL THIS OUT WITH YOUR INFORMATION
+\newcommand{\myname}{Syed Zamran Hussaini}
+\newcommand{\myid}{27100403}
+\newcommand{\hwNo}{Written Assignment 2}
+%%% END
+
+
+
+\fancypagestyle{plain}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[RO,LE]{\sffamily\bfseries\large LUMS}
+\fancyhead[LO,RE]{\sffamily\bfseries\large CS-436 Computer Vision}
+\fancyfoot[LO,RE]{\sffamily\bfseries\large \myname: \myid @lums.edu.pk}
+\fancyfoot[RO,LE]{\sffamily\bfseries\thepage}
+\renewcommand{\headrulewidth}{1pt}
+\renewcommand{\footrulewidth}{1pt}
+
+%--------------------- This is the title of the document. DO NOT CHANGE IT ------------------------
+
+\title{CS-436 \hwNo}
+\author{\myname \qquad Student ID: \myid}
+\newcommand{\currentdate}{7 December 2025}
+\date{\currentdate}
+
+%--------------------------------- AFTER Entering the Student and Homework Information, write your answers below  ----------------------------------
+
+\begin{document}
+\maketitle
+
+\section{Question 1: Camera Projection}
+
+The six correspondences were inserted into the DLT system $A\mathbf{p}=0$ and solved with SVD (last right-singular vector), normalizing by $P_{34}$. For each sub-part, a short derivation is given first, followed by the numeric answer.
+\begin{enumerate}
+    \item[(a)] For each $(X,Y,Z,1)\leftrightarrow(x,y,1)$, rows of $A$ are $(0,0,0,0,-X,-Y,-Z,-1,yX,yY,yZ,y)$ and $(X,Y,Z,1,0,0,0,0,-xX,-xY,-xZ,-x)$; solve $A\mathbf{p}=0$ via SVD and reshape to $P$.
+    Projection matrix:
+    \[
+    P \approx
+    \begin{bmatrix}
+    109.4543 & 21.9781 & 8.1056 & 76.0406 \\
+    -0.3261 & 23.3535 & -58.3595 & 80.8511 \\
+    2.4729\!\times\!10^{-6} & -3.4894\!\times\!10^{-5} & -1.7963\!\times\!10^{-5} & 1
+    \end{bmatrix}.
+    \]
+    \item[(b)] Partition $P$ into $3\times3$ matrix $M$ and translation $p_4$; invert $M$ and apply $C=-M^{-1}p_4$.
+    Camera center:
+    \[
+    C \approx (-5402.55,\; 23432.19,\; 9408.35,\; 1)^T.
+    \]
+    \item[(c)] Apply RQ by QR on a flipped $M$, flip back, enforce positive diagonals in $K$, then normalize $K_{33}=1$.
+    RQ factors ($M=KR$):
+    \[
+    K \approx \begin{bmatrix}
+    2.8157\!\times\!10^{6} & 4.1072\!\times\!10^{4} & -4.1506\!\times\!10^{5} \\
+    0 & 1.5914\!\times\!10^{6} & 1.5041\!\times\!10^{5} \\
+    0 & 0 & 1
+    \end{bmatrix},\quad
+    R \approx
+    \begin{bmatrix}
+    0.99796 & 0.06102 & 0.01884 \\
+    -0.01115 & 0.45704 & -0.88938 \\
+    0.06289 & -0.88735 & -0.45679
+    \end{bmatrix}.
+    \]
+    \item[(d)] For pinhole intrinsics, the third column of $K$ holds $(u_0,v_0,1)^T$.
+    Principal point: $(u_0,v_0)\approx (-4.1506\!\times\!10^{5},\; 1.5041\!\times\!10^{5})$.
+    \item[(e)] Plug homogeneous direction $(1,0,0,0)^T$ into $P$; take the first column.
+    Point at infinity on $X$-axis: $x_{\infty,X}\approx (109.45,-0.326,2.47\!\times\!10^{-6})^T$.
+    \item[(f)] Plug homogeneous direction $(0,1,0,0)^T$ into $P$; take the second column.
+    Point at infinity on $Y$-axis: $x_{\infty,Y}\approx (21.98,23.35,-3.49\!\times\!10^{-5})^T$.
+    \item[(g)] Plug homogeneous direction $(0,0,1,0)^T$; take the third column.
+    Point at infinity on $Z$-axis: $x_{\infty,Z}\approx (8.106,-58.36,-1.80\!\times\!10^{-5})^T$.
+    \item[(h)] Multiply $P$ by $(0,0,0,1)^T$ (the fourth column of $P$).
+    Image of world origin: $(76.0406,\,80.8511,\,1)^T$.
+    \item[(i)] Line through two homogeneous points is their cross product.
+    \[
+    l_h = x_{\infty,X}\times x_{\infty,Z} \approx (1.50\!\times\!10^{-4},\; 1.99\!\times\!10^{-3},\; -6.385\!\times\!10^{3})^T.
+    \]
+    \item[(j)] Back-project the line at infinity $(0,0,1)^T$ via $P^T$.
+    Principal plane: $\pi = P^T(0,0,1)^T = \mathbf{r}_3(P)^T \approx (2.4729\!\times\!10^{-6},\; -3.4894\!\times\!10^{-5},\; -1.7963\!\times\!10^{-5},\;1)^T$.
+    \item[(k)] Evaluate plane equation $\pi^T C$; $C$ is in the nullspace of $P$, so each row of $P$ (including $\pi$) dotted with $C$ is zero. Numerically $\pi^T C \approx 0$.
+\end{enumerate}
+
+\section{Question 2: Stereo Rig Geometry}
+\begin{enumerate}
+    \item[(a)] Build the skew-symmetric $[T]_\times$ from $T=(-0.3,0.1,-10)^T$ and multiply by $R=R_z(90^\circ)$.
+    \[
+    E=[T]_\times R \approx
+    \begin{bmatrix}
+    10 & 0 & 0.1\\
+    0 & 10 & 0.3\\
+    -0.3 & 0.1 & 0
+    \end{bmatrix}.
+    \]
+    \item[(b)] Multiply $F$ by the homogeneous point to get line coefficients $(a,b,c)$.
+    Assuming calibrated coordinates ($F=E$), the right-image epipolar line for $p_l=(25,85,1)^T$ is
+    \[
+    l_r = Fp_l \approx (250.1,\; 850.3,\; 1)^T.
+    \]
+    \item[(c)] Nullspace (right singular vector) of $F^T$, normalized to $w=1$.
+    Left epipole: $e \approx (0.03,\; -0.01,\; 1)^T$.
+    \item[(d)] Any right-image point gives $l_l = F^T p_r$. For a reference point at the right-image origin $p_r=(0,0,1)^T$, $l_l\propto (-0.3,\,0.1,\,0)$, so slope $m=3$ from $-a/b$.
+    \item[(e)] For that line the intercept is $0$ (passes through the origin); other $p_r$ shift only the intercept via $c$ in $ax+by+c=0$.
+    \item[(f)] Nullspace of $F$, normalized to $w=1$.
+    Right epipole: $e' \approx (-0.01,\; -0.03,\; 1)^T$.
+\end{enumerate}
+
+\section{Question 3: Linear Triangulation}
+Using the standard $A\mathbf{X}=0$ system ($uP_3-P_1$, $vP_3-P_2$ from both views), the homogeneous points (normalized to $X_4=1$) are
+\[
+\begin{aligned}
+X_1 &\approx (-1.375,\; 1.253,\; 2.018,\; 1),\\
+X_2 &\approx (-1.331,\; 1.269,\; 1.937,\; 1),\\
+X_3 &\approx (-1.395,\; 1.317,\; 2.045,\; 1).
+\end{aligned}
+\]
+For each correspondence, build four rows: $uP_{3}^{(1)}-P_{1}^{(1)}$, $vP_{3}^{(1)}-P_{2}^{(1)}$, $u'P_{3}^{(2)}-P_{1}^{(2)}$, $v'P_{3}^{(2)}-P_{2}^{(2)}$; solve with SVD (last right-singular vector) and homogenize by $X_4$.
+
+\section{Question 4: Rigid Structure From Motion (Orthographic)}
+\begin{enumerate}
+    \item[(a)] Measurement matrix (after per-frame centering):
+    \[
+    W_c=\begin{bmatrix}
+    -8.75 & 1.25 & 11.25 & -3.75\\
+    -6.25 & 3.75 & -11.25 & 13.75\\
+    -8.75 & 1.25 & 11.25 & -3.75\\
+    -6.00 & 4.00 & -12.00 & 14.00\\
+    -8.75 & 1.25 & 11.25 & -3.75\\
+    -6.25 & 3.75 & -11.25 & 13.75
+    \end{bmatrix}.
+    \]
+    \item[(b)] Perform SVD on $W_c$, keep top 3 singular values; split using Tomasi-Kanade factorization $W_c=RS$ with $R=U_3\Sigma_3^{1/2}$, $S=\Sigma_3^{1/2}V_3^T$.
+    Rank-3 SVD gives motion estimate $R_{\text{hat}}$ and shape $S_{\text{hat}}$.
+    \item[(c)] Stack linear constraints on the unknown symmetric $L$ enforcing $r_iLr_i^T=1$ and $r_{2f-1}Lr_{2f}^T=0$; solve least squares, project to SPD (clip eigenvalues), and take Cholesky $L=AA^T$.
+    \[
+    A\approx
+    \begin{bmatrix}
+    0.179 & -0.0006 & 0.029\\
+    -0.0006 & 0.292 & 0.023\\
+    0.029 & 0.023 & 0.094
+    \end{bmatrix}.
+    \]
+    The metric-upgraded motion is $R=R_{\text{hat}}A^{-1}$ and shape $S=AS_{\text{hat}}$.
+    \item[(d)] 3D points (columns of $S$, up to a global similarity):
+    \[
+    \begin{aligned}
+    P_1 &\approx (0.110,\; -1.487,\; -0.152),\\
+    P_2 &\approx (-0.209,\; 0.429,\; 0.027),\\
+    P_3 &\approx (1.246,\; 0.591,\; 0.276),\\
+    P_4 &\approx (-1.147,\; 0.468,\; -0.150).
+    \end{aligned}
+    \]
+    Columns of $S$ are the reconstructed shape after the metric upgrade.
+\end{enumerate}
+
+\section{Question 5: Essential Matrix and Epipoles}
+\begin{enumerate}
+    \item[(a)] Build $[T]_\times$ from $T=(0.1,-0.2,1.5)^T$ and multiply by $R=\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix}$ to get $E=[T]_\times R$.
+    \[
+    E = \begin{bmatrix}-1.5 & 0 & -0.2\\ 0 & -1.5 & -0.1\\ 0.1 & -0.2 & 0\end{bmatrix}.
+    \]
+    \item[(b)] Compute $F=K^{-T}EK^{-1}$ with $K=\text{diag}(800,800,1)$.
+    \[
+    F \approx
+    \begin{bmatrix}
+    -2.34\!\times\!10^{-6} & 0 & 5.00\!\times\!10^{-4}\\
+    0 & -2.34\!\times\!10^{-6} & 4.38\!\times\!10^{-4}\\
+    8.75\!\times\!10^{-4} & 3.13\!\times\!10^{-4} & -0.245
+    \end{bmatrix}.
+    \]
+    \item[(c)] Right epipole is the right nullspace of $F$: solve $Fe'=0$, normalize $w=1$.
+    \[
+    e' \approx (213.33,\; 186.67,\; 1).
+    \]
+    \item[(d)] Left epipole is the right nullspace of $F^T$: solve $F^Te=0$, normalize $w=1$.
+    \[
+    e \approx (373.33,\; 133.33,\; 1).
+    \]
+    \item[(e)] Magnitude of the epipoles indicates the stereo baseline: large $||e'||$ (hundreds of pixels) implies a long/strong baseline; small magnitudes would imply a short baseline.
+    \item[(f)] Epipolar line for $p'=(400,250,1)^T$ is $l=F^Tp'$; line slope is $-a/b$, intercept is $-c/b$.
+    \[
+    l \approx (-6.25\!\times\!10^{-5},\; -2.73\!\times\!10^{-4},\; 6.44\!\times\!10^{-2})^T,\quad m\approx -0.229,\; b_0\approx 235.43.
+    \]
+\end{enumerate}
+In the slides, $\bar e_\ell$ and $\bar e_r$ name the opposite camera centers expressed in the current camera’s normalized frame (“perceived camera center”). Hence $F\,\bar e_\ell=0$ (right epipole as seen from the left) and $F^T\bar e_r=0$ (left epipole as seen from the right). In standard notation this corresponds to $Fe_r=0$ and $F^Te_\ell=0$; the geometry is unchanged, only the labels differ.
+
+\section{Question 6: Integrated Non-Rigid SfM and Camera Geometry}
+\begin{enumerate}
+    \item[(a)] Two rows per frame (x/y) times $F$ frames give $W\in\mathbb{R}^{10\times 20}$. For $K$ shape bases, $R\in\mathbb{R}^{10\times 3K}$ and $S\in\mathbb{R}^{3K\times 20}$.
+    \item[(b)] Affine non-rigid factorization $W=RS$ implies $\operatorname{rank}(W)\le 3K$ (and $\le 10$ here).
+    \item[(c)] Camera center for $P=K[R|T]$ is $-R^T T$; with $R_x(45^\circ)$ and $T=[10,30,25]^T$, $C\approx (-10,\,-38.89,\,3.54)^T$.
+    \item[(d)] This motion re-weights each two-row block of $W$ by the new $R$ rows and adds the projected translation; centering the rows removes the pure translation component.
+    \item[(e)] The nullspace of $P$ gives the homogeneous center; for $P=USV^T$, $C\propto V_{:,4}$, normalized by its last entry.
+    \item[(f)] Image of the world origin: $x_0 = P(0,0,0,1)^T = p_4$; divide by its third component for inhomogeneous $(u,v)$.
+    \item[(g)] Knowing $C$ constrains the baseline and scale, while $x_0$ anchors where the world frame origin lands in the images; both help regularize the non-rigid factorization, reduce drift between bases, and improve metric reconstruction.
+\end{enumerate}
+
+\section{Question 7: Stereo Rig Geometry}
+\begin{enumerate}
+    \item[(1)] $K=\begin{bmatrix}f/s_x&0&0\\0&f/s_y&0\\0&0&1\end{bmatrix}$ with pixel pitches $s_x,s_y$; pixel size is $200\text{ mm}/200=1\text{ mm}$ horizontally and $100\text{ mm}/100=1\text{ mm}$ vertically, with $f=0.03\text{ mm}$ and zero offset/skew.
+    \[
+    K = \begin{bmatrix}0.03 & 0 & 0\\ 0 & 0.03 & 0\\ 0 & 0 & 1\end{bmatrix}.
+    \]
+    \item[(2)] Read $R$ columns as rotated axes; $t$ is the translation expressed in camera-1 coordinates. $R=\begin{bmatrix}\tfrac{\sqrt2}{2}&-\tfrac{\sqrt2}{2}&0\\0&\tfrac{\sqrt2}{2}&\tfrac{\sqrt2}{2}\\0&0&1\end{bmatrix}$ yaws the second camera about $z$ by $-45^\circ$ and tilts its $y$-axis $45^\circ$ toward $+z$; $t=[0,0.2,0]^T$ shifts it along the first camera's $+y$ direction.
+    \item[(3)] Build $[t]_\times$, multiply by $R$, then pre/post multiply by $K^{-T},K^{-1}$.
+    Essential $E=[t]_\times R=\begin{bmatrix}0&0&0.2\\0&0&0\\-0.1414&0.1414&0\end{bmatrix}$, and
+    \[
+    F=K^{-T}EK^{-1}\approx
+    \begin{bmatrix}
+    0 & 0 & 6.667\\
+    0 & 0 & 0\\
+    -4.714 & 4.714 & 0
+    \end{bmatrix}
+    \quad (\text{up to scale}).
+    \]
+    \item[(4)] Multiply $P_1=K[I|0]$ by $X$ and homogenize by dividing by the third component: $x\approx (0.00375,\,-0.00375,\,1)^T$.
+    \item[(5)] Line coefficients are $F$ times the point; slope is $-a/b$ (here $b=0$ so the line is vertical). Epipolar line in the second image: $l' = Fx \approx (6.667,\; 0,\; -0.0354)^T$, i.e., $6.667\,x' - 0.0354 = 0$ or $x' \approx 5.3\!\times\!10^{-3}$.
+\end{enumerate}
+\end{document}

@@ -1,0 +1,41 @@
+.DS_Store
+__MACOSX/
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+*.o
+
+# Submission archives and generated packages
+*.zip
+
+# Large/generated ML and CV artifacts
+*.pt
+*.pth
+*.onnx
+*.avi
+*.mp4
+*.so
+*.so.*
+inference_engine
+model_weights.pth
+pa1/Part2/tests/test_framequeue
+pa1/Part2/tests/test_inferengine
+pa1/Part2/tests/test_nms
+pa1/Part2/tests/test_preprocess
+
+# Downloaded datasets and generated outputs
+data/
+data2/
+datasets/
+outputs/
+task1outputs/
+task2outputs/
+PartA_dataset/
+PartB_dataset/
+cifar-10-batches-py/
+
+# Local environment files
+.env
+.venv/
+venv/
+env/
